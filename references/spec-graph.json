@@ -1,0 +1,651 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "description": "3GPP spec topology graph for NR physical layer and MAC layer topics",
+    "target_domain": "Wireless modem design (algorithm, architecture, chip)",
+    "primary_series": ["38.xxx (NR)", "36.xxx (LTE, for reference)"],
+    "updated": "2026-03"
+  },
+  "topics": {
+    "PUSCH": {
+      "full_name": "Physical Uplink Shared Channel",
+      "aliases": ["uplink shared channel", "UL data channel", "physical uplink"],
+      "primary_specs": [
+        {
+          "spec": "38.211",
+          "clauses": ["6.3.1", "6.3.2", "6.3.3"],
+          "role": "Waveform selection (DFT-s-OFDM vs CP-OFDM), RE mapping, DMRS",
+          "key_tables": ["Table 6.3.1.1-1", "Table 6.3.2.2-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.212",
+          "clauses": ["6.2", "6.3"],
+          "role": "Channel coding (LDPC), code block segmentation, rate matching, scrambling",
+          "key_tables": ["Table 6.2.1-1", "Table 6.2.2-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.214",
+          "clauses": ["5.1", "6.1", "6.2"],
+          "role": "MCS table, TBS calculation, resource allocation, power control",
+          "key_tables": ["Table 5.1.3.1-1", "Table 5.1.3.1-2", "Table 5.1.3.2-1", "Table 6.1.4.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.321",
+          "clauses": ["5.4.3", "5.4.4", "6.1.3"],
+          "role": "MAC UL grant handling, BSR triggering, padding",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.214", "38.212", "38.211", "38.321"],
+      "cross_refs": [
+        {"from": "38.214:5.1.3.1", "to": "38.212:6.3.2", "relation": "TBS drives code rate selection"},
+        {"from": "38.212:6.3", "to": "38.211:6.3.1", "relation": "Coded bits mapped to physical REs"},
+        {"from": "38.321:5.4.3", "to": "38.214:5.1", "relation": "MAC grant triggers resource allocation"}
+      ],
+      "chip_design_notes": "PUSCH processing chain: CRC attach → LDPC encode → rate match → scramble → modulate → DFT-s-OFDM/OFDM → RE map. Critical latency path for UL throughput."
+    },
+
+    "PDSCH": {
+      "full_name": "Physical Downlink Shared Channel",
+      "aliases": ["downlink shared channel", "DL data channel"],
+      "primary_specs": [
+        {
+          "spec": "38.211",
+          "clauses": ["7.3.1", "7.4.1"],
+          "role": "RE mapping, DMRS patterns, waveform (CP-OFDM only)",
+          "key_tables": ["Table 7.4.1.1.2-1", "Table 7.4.1.1.2-2"],
+          "priority": 1
+        },
+        {
+          "spec": "38.212",
+          "clauses": ["5.1", "5.2", "5.3", "5.4"],
+          "role": "Channel coding (LDPC), code block segmentation, rate matching, scrambling",
+          "key_tables": ["Table 5.2.1-1", "Table 5.2.2-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.214",
+          "clauses": ["5.1", "5.2"],
+          "role": "MCS table, TBS, resource allocation types, PDSCH config",
+          "key_tables": ["Table 5.1.3.1-1", "Table 5.1.3.1-2", "Table 5.1.3.1-3"],
+          "priority": 1
+        }
+      ],
+      "read_order": ["38.214", "38.212", "38.211"],
+      "cross_refs": [
+        {"from": "38.214:5.1.3.1", "to": "38.212:5.4", "relation": "MCS → TBS → code block sizes"},
+        {"from": "38.212:5.4", "to": "38.211:7.3.1", "relation": "Rate-matched bits → RE mapping"}
+      ],
+      "chip_design_notes": "PDSCH decoder: OFDM demod → channel estimate → equalize → demodulate → rate de-match → LDPC decode → CRC check. Dominant compute in DL baseband."
+    },
+
+    "PDCCH": {
+      "full_name": "Physical Downlink Control Channel",
+      "aliases": ["downlink control channel", "DCI", "control channel"],
+      "primary_specs": [
+        {
+          "spec": "38.211",
+          "clauses": ["7.3.2", "7.4.1.3"],
+          "role": "CORESET, REG, CCE, aggregation levels, DMRS for PDCCH",
+          "key_tables": ["Table 7.3.2.2-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.212",
+          "clauses": ["7.3", "7.4"],
+          "role": "DCI formats, polar coding for control channel, CRC masking with RNTI",
+          "key_tables": ["Table 7.3.1.1.1-1", "Table 7.3.1.2.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.213",
+          "clauses": ["10.1", "11.1", "11.3"],
+          "role": "Search space, monitoring occasions, PDCCH power control, DCI interpretation",
+          "key_tables": ["Table 10.1-1", "Table 11.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.331",
+          "clauses": ["6.3.2"],
+          "role": "CORESET and SearchSpace RRC configuration",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.212", "38.211", "38.213", "38.331"],
+      "cross_refs": [
+        {"from": "38.212:7.4", "to": "38.211:7.3.2", "relation": "Encoded DCI → CCE/REG mapping"},
+        {"from": "38.213:10.1", "to": "38.331:6.3.2", "relation": "Search space config interpretation"}
+      ],
+      "chip_design_notes": "PDCCH blind decoding: up to 44 candidates per slot (rel-15). Hardware accelerator critical. Polar decoder + CRC masking with multiple RNTIs per candidate."
+    },
+
+    "PUCCH": {
+      "full_name": "Physical Uplink Control Channel",
+      "aliases": ["uplink control channel", "UCI channel", "HARQ feedback channel"],
+      "primary_specs": [
+        {
+          "spec": "38.211",
+          "clauses": ["6.3.2"],
+          "role": "Format 0,1,2,3,4 physical structure, sequence generation, RE mapping",
+          "key_tables": ["Table 6.3.2.4.1-1", "Table 6.3.2.5.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.212",
+          "clauses": ["6.3"],
+          "role": "UCI encoding (HARQ-ACK, SR, CSI), polar/Reed-Muller/repetition coding by payload size",
+          "key_tables": ["Table 6.3.1.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.213",
+          "clauses": ["9.1", "9.2", "9.3"],
+          "role": "PUCCH resource selection, HARQ-ACK codebook (Type-1/Type-2), SR procedure",
+          "key_tables": ["Table 9.2.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.214",
+          "clauses": ["6.2"],
+          "role": "PUCCH power control formulas",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.212", "38.211", "38.213", "38.214"],
+      "cross_refs": [
+        {"from": "38.213:9.1", "to": "38.212:6.3", "relation": "UCI payload → encoding scheme selection"},
+        {"from": "38.212:6.3", "to": "38.211:6.3.2", "relation": "Encoded UCI → Format-specific RE mapping"}
+      ],
+      "chip_design_notes": "PUCCH timing is hard-real-time: ACK/NACK must be ready within 4ms (n+4 rule in FR1). Format 0/1 use sequence detection; Format 2/3/4 need polar decoder."
+    },
+
+    "PRACH": {
+      "full_name": "Physical Random Access Channel",
+      "aliases": ["random access channel", "RACH preamble", "random access preamble"],
+      "primary_specs": [
+        {
+          "spec": "38.211",
+          "clauses": ["6.3.3"],
+          "role": "Preamble sequence generation (Zadoff-Chu), PRACH formats (0-3, A1-C2), frequency/time mapping",
+          "key_tables": ["Table 6.3.3.1-1", "Table 6.3.3.2-1", "Table 6.3.3.2-3"],
+          "priority": 1
+        },
+        {
+          "spec": "38.213",
+          "clauses": ["8.1"],
+          "role": "PRACH procedure, preamble selection, RA-RNTI calculation, RA-window",
+          "key_tables": ["Table 8.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.321",
+          "clauses": ["5.1"],
+          "role": "Full random access procedure (Msg1→Msg4), power ramping, backoff",
+          "key_tables": [],
+          "priority": 1
+        },
+        {
+          "spec": "38.331",
+          "clauses": ["6.3.2"],
+          "role": "RACH configuration (rach-ConfigCommon, rach-ConfigDedicated)",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.211", "38.213", "38.321", "38.331"],
+      "cross_refs": [
+        {"from": "38.213:8.1", "to": "38.211:6.3.3", "relation": "Preamble index → sequence parameters"},
+        {"from": "38.321:5.1", "to": "38.213:8.1", "relation": "MAC procedure drives PHY preamble transmission"}
+      ],
+      "chip_design_notes": "PRACH detection at base station: cross-correlate received signal with all 64 preamble sequences. Key metric: detection probability vs false alarm. Timing offset estimation is critical."
+    },
+
+    "HARQ": {
+      "full_name": "Hybrid Automatic Repeat reQuest",
+      "aliases": ["HARQ process", "HARQ combining", "incremental redundancy", "chase combining"],
+      "primary_specs": [
+        {
+          "spec": "38.212",
+          "clauses": ["5.4.2", "6.2.2"],
+          "role": "Redundancy version (RV) definition, HARQ buffer size, rate matching around RV",
+          "key_tables": ["Table 5.4.2.1-1", "Table 6.2.2-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.213",
+          "clauses": ["9.1"],
+          "role": "HARQ-ACK timing (PDSCH-to-PUCCH), codebook construction, NACK feedback timing",
+          "key_tables": ["Table 9.1.2-1", "Table 9.1.3-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.214",
+          "clauses": ["5.1"],
+          "role": "HARQ combining at receiver (soft combining)",
+          "key_tables": [],
+          "priority": 2
+        },
+        {
+          "spec": "38.321",
+          "clauses": ["5.3.2", "5.3.3"],
+          "role": "MAC HARQ entity, DL/UL HARQ process management, flushing",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.213", "38.212", "38.321", "38.214"],
+      "cross_refs": [
+        {"from": "38.212:5.4.2", "to": "38.214:5.1", "relation": "RV sequence determines combining buffer usage"},
+        {"from": "38.213:9.1", "to": "38.321:5.3.2", "relation": "HARQ timing aligns PHY ACK with MAC process management"}
+      ],
+      "chip_design_notes": "HARQ buffer (HARQ-ACK process buffer) sizing: max processes × max TBS bits × 2 (CB buffer) per UE. Incremental redundancy requires storing soft LLR values across retransmissions."
+    },
+
+    "CSI": {
+      "full_name": "Channel State Information",
+      "aliases": ["CSI reporting", "CQI", "PMI", "RI", "channel feedback", "link adaptation"],
+      "primary_specs": [
+        {
+          "spec": "38.211",
+          "clauses": ["7.4.1.5", "7.4.1.6"],
+          "role": "NZP-CSI-RS configuration, ZP-CSI-RS, CSI-RS sequence generation, RE mapping",
+          "key_tables": ["Table 7.4.1.5.3-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.214",
+          "clauses": ["5.2"],
+          "role": "CSI framework: CQI table, PMI codebook (Type-I/Type-II), RI/LI, measurement restriction",
+          "key_tables": ["Table 5.2.1.1-1", "Table 5.2.2.1-1", "Table 5.2.2.1-2"],
+          "priority": 1
+        },
+        {
+          "spec": "38.212",
+          "clauses": ["6.3.2"],
+          "role": "CSI payload encoding and multiplexing on PUCCH/PUSCH",
+          "key_tables": [],
+          "priority": 2
+        },
+        {
+          "spec": "38.331",
+          "clauses": ["6.3.2"],
+          "role": "CSI-MeasConfig, CSI-ReportConfig RRC parameters",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.214", "38.211", "38.212", "38.331"],
+      "cross_refs": [
+        {"from": "38.214:5.2", "to": "38.211:7.4.1.5", "relation": "CSI report config → CSI-RS resource config"},
+        {"from": "38.214:5.2", "to": "38.212:6.3.2", "relation": "CSI payload structure → PUCCH/PUSCH UCI multiplexing"}
+      ],
+      "chip_design_notes": "Type-II CSI codebook is computationally intensive: SVD-based feedback. CQI quantization is 4 bits. PMI compression varies by codebook type. Reporting periodicity: from 4 slots to 320 slots."
+    },
+
+    "DMRS": {
+      "full_name": "Demodulation Reference Signal",
+      "aliases": ["demodulation pilot", "DM-RS", "channel estimation pilot"],
+      "primary_specs": [
+        {
+          "spec": "38.211",
+          "clauses": ["6.4.1", "7.4.1.1"],
+          "role": "PUSCH DMRS (6.4.1) and PDSCH DMRS (7.4.1.1): sequence generation, RE mapping, front-loaded vs additional DMRS",
+          "key_tables": ["Table 7.4.1.1.2-1", "Table 7.4.1.1.2-2", "Table 6.4.1.1.3-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.214",
+          "clauses": ["5.1.6", "6.1.2"],
+          "role": "DMRS configuration: antenna ports, CDM groups, type-1/type-2",
+          "key_tables": [],
+          "priority": 2
+        },
+        {
+          "spec": "38.331",
+          "clauses": ["6.3.2"],
+          "role": "DMRS-DownlinkConfig, DMRS-UplinkConfig RRC parameters",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.211", "38.214", "38.331"],
+      "cross_refs": [
+        {"from": "38.214:5.1.6", "to": "38.211:7.4.1.1", "relation": "DMRS config determines port/CDM/density"},
+        {"from": "38.211:7.4.1.1.2", "to": "38.211:7.3.1", "relation": "DMRS REs excluded from PDSCH RE mapping"}
+      ],
+      "chip_design_notes": "DMRS Type-1: 6 REs/PRB in OFDM symbol; Type-2: 4 REs/PRB. Channel estimation interpolation span and pilot density directly impact channel estimation accuracy vs overhead tradeoff."
+    },
+
+    "SRS": {
+      "full_name": "Sounding Reference Signal",
+      "aliases": ["sounding pilot", "uplink channel sounding", "channel reciprocity"],
+      "primary_specs": [
+        {
+          "spec": "38.211",
+          "clauses": ["6.4.1.4"],
+          "role": "SRS sequence generation (Zadoff-Chu based), frequency hopping, RE mapping, bandwidth config",
+          "key_tables": ["Table 6.4.1.4.3-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.214",
+          "clauses": ["6.2.1"],
+          "role": "SRS resource config, SRS trigger types (periodic/semi-persistent/aperiodic), antenna switching",
+          "key_tables": ["Table 6.2.1.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.213",
+          "clauses": ["7.3"],
+          "role": "SRS power control",
+          "key_tables": [],
+          "priority": 2
+        },
+        {
+          "spec": "38.331",
+          "clauses": ["6.3.2"],
+          "role": "SRS-Config RRC parameters, SRS-ResourceSet",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.211", "38.214", "38.213", "38.331"],
+      "cross_refs": [
+        {"from": "38.214:6.2.1", "to": "38.211:6.4.1.4", "relation": "SRS resource config → physical sequence generation"},
+        {"from": "38.213:7.3", "to": "38.214:6.2.1", "relation": "Power control parameters in SRS resource config"}
+      ],
+      "chip_design_notes": "SRS is used for reciprocity-based beamforming in TDD systems. Hardware must support full-bandwidth SRS transmission. Comb-2/Comb-4 defines frequency density."
+    },
+
+    "SSB": {
+      "full_name": "Synchronization Signal Block",
+      "aliases": ["SS/PBCH block", "synchronization signal", "PSS SSS PBCH", "cell search"],
+      "primary_specs": [
+        {
+          "spec": "38.211",
+          "clauses": ["7.3.3", "7.4.2", "7.4.3"],
+          "role": "SSB structure (PSS+SSS+PBCH+DMRS), sequence generation, time/frequency mapping, SS burst set",
+          "key_tables": ["Table 7.4.3.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.213",
+          "clauses": ["4.1"],
+          "role": "SSB beam sweeping, cell selection criteria, PDCCH monitoring after SSB",
+          "key_tables": ["Table 4.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.212",
+          "clauses": ["7.1"],
+          "role": "PBCH channel coding (polar), scrambling, rate matching",
+          "key_tables": [],
+          "priority": 1
+        },
+        {
+          "spec": "38.331",
+          "clauses": ["6.2.2"],
+          "role": "MIB content (carried by PBCH), SIB1 scheduling",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.211", "38.212", "38.213", "38.331"],
+      "cross_refs": [
+        {"from": "38.211:7.4.3", "to": "38.212:7.1", "relation": "PBCH payload structure → polar coding"},
+        {"from": "38.213:4.1", "to": "38.331:6.2.2", "relation": "SSB beam index embedded in MIB via PBCH"}
+      ],
+      "chip_design_notes": "SSB detection is first thing UE does. PSS: frequency sync (3 sequences, m-sequence based). SSS: cell ID (336 sequences, Gold-sequence). PBCH: carries MIB (24 bits payload). Must support beam sweeping with up to 8/64 beams."
+    },
+
+    "Beam_Management": {
+      "full_name": "Beam Management",
+      "aliases": ["beam sweeping", "beam failure recovery", "BFD", "BFR", "TCI state", "beam tracking"],
+      "primary_specs": [
+        {
+          "spec": "38.211",
+          "clauses": ["7.4.1.5"],
+          "role": "CSI-RS for beam management, SSB for beam measurement",
+          "key_tables": [],
+          "priority": 1
+        },
+        {
+          "spec": "38.213",
+          "clauses": ["6", "7"],
+          "role": "Beam failure detection, beam failure recovery procedure, new candidate beam identification",
+          "key_tables": ["Table 6.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.214",
+          "clauses": ["5.1.5"],
+          "role": "TCI state, quasi co-location (QCL), spatial relation info",
+          "key_tables": ["Table 5.1.5-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.321",
+          "clauses": ["5.17"],
+          "role": "MAC CE for beam failure recovery request (PUCCH spatial relation)",
+          "key_tables": [],
+          "priority": 2
+        },
+        {
+          "spec": "38.331",
+          "clauses": ["6.3.2"],
+          "role": "BeamFailureRecoveryConfig, TCI-State RRC config",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.214", "38.213", "38.211", "38.321", "38.331"],
+      "cross_refs": [
+        {"from": "38.213:6", "to": "38.214:5.1.5", "relation": "Beam failure detection uses QCL reference defined by TCI state"},
+        {"from": "38.213:7", "to": "38.321:5.17", "relation": "BFR procedure uses MAC CE on PRACH/PUCCH"}
+      ],
+      "chip_design_notes": "Critical for mmWave (FR2). TCI state binds DL spatial filter to UL. BFD timer drives beam failure declaration. New candidate beam selection is L1-RSRP measurement."
+    },
+
+    "Power_Control": {
+      "full_name": "Power Control",
+      "aliases": ["UL power control", "open loop power control", "closed loop power control", "P-MAX", "PHR"],
+      "primary_specs": [
+        {
+          "spec": "38.213",
+          "clauses": ["7.1", "7.2", "7.3", "7.4"],
+          "role": "PUSCH (7.1), PUCCH (7.2), SRS (7.3), PRACH (7.4) power control formulas — open and closed loop",
+          "key_tables": ["Table 7.1.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.214",
+          "clauses": ["7"],
+          "role": "Power headroom reporting, P-CMAX calculation",
+          "key_tables": [],
+          "priority": 2
+        },
+        {
+          "spec": "38.321",
+          "clauses": ["5.1.4"],
+          "role": "PHR MAC CE format, triggered conditions",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.213", "38.214", "38.321"],
+      "cross_refs": [
+        {"from": "38.213:7.1", "to": "38.214:7", "relation": "PUSCH power formula uses P-CMAX from 38.214"},
+        {"from": "38.214:7", "to": "38.321:5.1.4", "relation": "PHR value reported in MAC CE"}
+      ],
+      "chip_design_notes": "PUSCH PC formula: P = min(P_CMAX, P_O_PUSCH + alpha*PL + 10*log10(2^μ*M_RB) + ΔTF + f). Closed-loop correction (f) accumulates TPC commands from DCI. Fixed-point implementation needs careful dynamic range management."
+    },
+
+    "Initial_Access": {
+      "full_name": "Initial Access",
+      "aliases": ["cell selection", "cell search", "initial cell search", "system information", "RRC connection"],
+      "primary_specs": [
+        {
+          "spec": "38.211",
+          "clauses": ["7.3.3", "7.4.2", "7.4.3"],
+          "role": "SSB physical structure for initial sync",
+          "key_tables": [],
+          "priority": 1
+        },
+        {
+          "spec": "38.213",
+          "clauses": ["4", "13"],
+          "role": "Initial access procedure, DCI format 1_0 for RAR, SI window, PDCCH monitoring for initial access",
+          "key_tables": ["Table 13-1", "Table 13-6"],
+          "priority": 1
+        },
+        {
+          "spec": "38.321",
+          "clauses": ["5.1"],
+          "role": "Random access procedure (Msg1→Msg4), contention-based and contention-free",
+          "key_tables": [],
+          "priority": 1
+        },
+        {
+          "spec": "38.331",
+          "clauses": ["6.2", "6.3.1"],
+          "role": "System information (MIB, SIB1, SIB2), RRC connection setup",
+          "key_tables": [],
+          "priority": 1
+        }
+      ],
+      "read_order": ["38.211", "38.213", "38.321", "38.331"],
+      "cross_refs": [
+        {"from": "38.213:4", "to": "38.211:7.4.3", "relation": "Initial access uses SSB for timing and frequency sync"},
+        {"from": "38.213:13", "to": "38.331:6.2.2", "relation": "CORESET#0 and SearchSpace#0 derived from MIB content"},
+        {"from": "38.321:5.1", "to": "38.213:8.1", "relation": "PRACH timing from initial access procedure"}
+      ],
+      "chip_design_notes": "Initial access latency dominated by SSB detection + SI acquisition. CORESET#0 configuration derived from MIB PBCH bits — must decode PBCH before PDCCH search. RAR window typically 10-40ms."
+    },
+
+    "TDD_Frame_Structure": {
+      "full_name": "TDD Frame Structure and Slot Configuration",
+      "aliases": ["frame structure", "slot format", "DL/UL switching", "TDD pattern", "special slot", "guard period"],
+      "primary_specs": [
+        {
+          "spec": "38.211",
+          "clauses": ["4.3", "4.4"],
+          "role": "Frame, subframe, slot structure; numerology (μ=0..4); slot format table",
+          "key_tables": ["Table 4.3.2-1", "Table 4.3.2-2"],
+          "priority": 1
+        },
+        {
+          "spec": "38.213",
+          "clauses": ["11.1"],
+          "role": "DL/UL configuration, semi-static and dynamic TDD, slot format indicator (SFI-DCI)",
+          "key_tables": ["Table 11.1.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.331",
+          "clauses": ["6.3.2"],
+          "role": "TDD-UL-DL-ConfigCommon, TDD-UL-DL-ConfigDedicated RRC parameters",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.211", "38.213", "38.331"],
+      "cross_refs": [
+        {"from": "38.213:11.1", "to": "38.211:4.3", "relation": "Slot format indicator overrides semi-static TDD config"},
+        {"from": "38.331:6.3.2", "to": "38.213:11.1", "relation": "RRC configures semi-static DL/UL pattern"}
+      ],
+      "chip_design_notes": "TDD switching time requires PA ramp-down + guard period (typically 2-4 OFDM symbols). Semi-static pattern set by RRC; dynamic override by DCI format 2_0. Numerology μ determines slot duration (1ms/2^μ)."
+    },
+
+    "Scheduling": {
+      "full_name": "DL/UL Scheduling and Resource Allocation",
+      "aliases": ["resource allocation", "frequency domain resource", "time domain resource", "VRB", "PRB", "RB allocation"],
+      "primary_specs": [
+        {
+          "spec": "38.214",
+          "clauses": ["5.1.2", "5.1.4", "6.1.2"],
+          "role": "Resource allocation Type 0 (bitmap) and Type 1 (start+length RIV), time domain resource allocation table",
+          "key_tables": ["Table 5.1.2.1-1", "Table 6.1.2.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.212",
+          "clauses": ["7.3.1"],
+          "role": "DCI format fields: resource assignment, MCS, HARQ process, DAI, TPC",
+          "key_tables": ["Table 7.3.1.1.1-1", "Table 7.3.1.2.1-1"],
+          "priority": 1
+        },
+        {
+          "spec": "38.321",
+          "clauses": ["5.4", "5.18"],
+          "role": "MAC-CE for semi-persistent scheduling (SPS), configured grants",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.214", "38.212", "38.321"],
+      "cross_refs": [
+        {"from": "38.212:7.3.1", "to": "38.214:5.1.2", "relation": "DCI resource allocation field decoded using RA type from RRC"},
+        {"from": "38.214:5.1.4", "to": "38.214:5.1.2", "relation": "Time domain RA table row → start symbol + length"}
+      ],
+      "chip_design_notes": "Type 0: bitmap over RBGs (resource block groups), flexible but high DCI overhead. Type 1: RIV encoding of start PRB + length, compact. Maximum supported BW: 275 PRBs (100MHz @ 30kHz SCS)."
+    },
+
+    "RedCap": {
+      "full_name": "Reduced Capability UE (RedCap)",
+      "aliases": ["reduced capability", "NR-Light", "IoT NR", "wearable NR"],
+      "primary_specs": [
+        {
+          "spec": "38.213",
+          "clauses": ["13.6"],
+          "role": "RedCap initial access, PDCCH monitoring adaptation",
+          "key_tables": [],
+          "priority": 1
+        },
+        {
+          "spec": "38.214",
+          "clauses": ["5.1"],
+          "role": "RedCap bandwidth limitation (20MHz), reduced MIMO layers",
+          "key_tables": [],
+          "priority": 1
+        },
+        {
+          "spec": "38.331",
+          "clauses": ["6.3.2"],
+          "role": "RedCap UE identification, featureSet configuration",
+          "key_tables": [],
+          "priority": 2
+        },
+        {
+          "spec": "38.300",
+          "clauses": ["5"],
+          "role": "RedCap overall architecture and feature description",
+          "key_tables": [],
+          "priority": 2
+        }
+      ],
+      "read_order": ["38.300", "38.331", "38.213", "38.214"],
+      "cross_refs": [
+        {"from": "38.213:13.6", "to": "38.331:6.3.2", "relation": "RedCap PDCCH monitoring tied to RedCap capability indication"}
+      ],
+      "chip_design_notes": "RedCap = reduced BW (20MHz max), reduced MIMO (2 layers DL, 1 UL), optional half-duplex FDD, reduced processing time. Target: wearables, industrial sensors (Rel-17+)."
+    }
+  },
+
+  "spec_descriptions": {
+    "38.211": "NR Physical Channels and Modulation — waveform, numerology, RE mapping, reference signals",
+    "38.212": "NR Multiplexing and Channel Coding — LDPC/polar/turbo, rate matching, DCI/UCI formats",
+    "38.213": "NR Physical Layer Procedures for Control — timing, power control, search space, beam management",
+    "38.214": "NR Physical Layer Procedures for Data — MCS, TBS, resource allocation, CSI, HARQ combining",
+    "38.321": "NR MAC Protocol Specification — HARQ, scheduling, random access, MAC CE",
+    "38.331": "NR Radio Resource Control (RRC) — RRC connection, system information, configuration IEs",
+    "38.300": "NR Overall Description — system architecture overview, feature list",
+    "38.101-1": "NR UE Radio Transmission and Reception (FR1) — RF requirements, band definitions",
+    "38.104": "NR Base Station Radio Transmission and Reception — gNB RF requirements"
+  }
+}
